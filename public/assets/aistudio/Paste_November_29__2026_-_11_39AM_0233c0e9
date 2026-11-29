@@ -1,0 +1,313 @@
+ini 4 Hydrogen
+Ran for 6m 56s
+
+Action history
+Here are key actions taken for the app:
+
+Edited 15 files
+al-baraka-platform/config/app.php
+al-baraka-platform/storage/documents/.htaccess
+al-baraka-platform/storage/documents/.gitkeep
+al-baraka-platform/app/Services/FileUploadService.php
+al-baraka-platform/app/Models/Document.php
+al-baraka-platform/app/Models/Beneficiary.php
+al-baraka-platform/app/Models/Family.php
+al-baraka-platform/app/Models/Guardian.php
+al-baraka-platform/app/Controllers/BeneficiaryController.php
+al-baraka-platform/app/Controllers/FamilyController.php
+al-baraka-platform/app/Controllers/DocumentController.php
+al-baraka-platform/routes/web.php
+al-baraka-platform/resources/views/admin/beneficiaries.php
+al-baraka-platform/resources/views/admin/families.php
+al-baraka-platform/resources/views/admin/guardians.php
+تم تنفيذ المرحلة P1-1-A (استكمال إدارة المستفيدين والأسر والأوصياء والوثائق) حصريًا داخل مجلد al-baraka-platform/ دون تعديل إصلاحات P0-1 / P0-2 / P0-3 ودون بدء أي مرحلة لاحقة.
+1. الملفات المعدّلة والجديدة
+ملفات جديدة:
+al-baraka-platform/app/Models/Document.php
+al-baraka-platform/app/Controllers/DocumentController.php
+al-baraka-platform/storage/documents/.htaccess
+al-baraka-platform/storage/documents/.gitkeep
+ملفات معدّلة:
+al-baraka-platform/config/app.php
+al-baraka-platform/app/Services/FileUploadService.php
+al-baraka-platform/app/Models/Beneficiary.php
+al-baraka-platform/app/Models/Family.php
+al-baraka-platform/app/Models/Guardian.php
+al-baraka-platform/app/Controllers/BeneficiaryController.php
+al-baraka-platform/app/Controllers/FamilyController.php
+al-baraka-platform/routes/web.php
+al-baraka-platform/resources/views/admin/beneficiaries.php
+al-baraka-platform/resources/views/admin/families.php
+al-baraka-platform/resources/views/admin/guardians.php
+2. الوظائف المضافة والمكتملة
+المستفيدون (Beneficiary / BeneficiaryController / admin/beneficiaries.php):
+استكمال واجهة تعديل بيانات المستفيد كاملة (مع تشديد التحقق في update() وفحص national_id ضد التكرار ورفض التواريخ غير الصالحة).
+أرشفة واستعادة المستفيد (archive / restore): أرشفة عبر status = 'archived'، وعند الاستعادة يتم فحص وجود كفالة نشطة (hasActiveSponsorship()) للعودة إلى sponsored أو active.
+بحث وفلترة متعددة بالاسم / رقم الهوية / الرمز (q)، والأسرة (family_id)، والمخيم (camp_id)، والحالة (status).
+منع الحذف الفيزيائي (deleteById() محظورة في الموديل ولا يوجد مسار حذف).
+عرض ورفع وتنزيل/معاينة وثائق المستفيد (beneficiary_doc) داخل نفس الشاشة.
+الأسر وأفرادها (Family / FamilyController / admin/families.php):
+تعديل بيانات الأسرة (updateFamily) مع واجهة تعديل مضمنة لكل أسرة.
+أرشفة واستعادة الأسرة (archiveFamily / restoreFamily) عبر عمود families.archived.
+فلترة الأسر بالرمز/رب الأسرة/الموقع/الوصي، والمخيم، والحالة الإنسانية، وحالة الأرشفة.
+عرض بيانات الوصي المرتبط كاملة (الرمز، الاسم، الهاتف، رقم الهوية، الحالة) وعرض المستفيدين المرتبطين بالأسرة.
+إضافة وتعديل وفصل أفراد الأسرة (addMember, updateMember, removeMember) مع:
+منع التكرار داخل الأسرة عبر تطابق (member_name, relationship) واختياريًا beneficiary_id.
+فصل ارتباط الفرد (unlinkMemberFromFamily) داخل معاملة PDO دون حذف سجل المستفيد أو الكفالات أو التبرعات التاريخية.
+عرض ورفع وتنزيل/معاينة وثائق الأسرة (family_doc).
+الأوصياء (Guardian / FamilyController / admin/guardians.php):
+تعديل بيانات الوصي (updateGuardian) وفحص تكرار national_id مع واجهة تعديل مضمنة.
+أرشفة واستعادة الوصي (archiveGuardian / restoreGuardian) عبر status = 'archived' / 'active'.
+عرض الحساب المرتبط (users) عبر LEFT JOIN users u ON u.id = g.user_id (المعرف، الاسم، البريد، حالة الحساب) مع صون ربط 1:1 بين users.guardian_id وguardians.user_id وعدم كسره أو فصله أثناء التعديل أو الأرشفة.
+بحث وفلترة الأوصياء (الاسم/الرمز/الهوية/الهاتف/البريد، المخيم، الحالة) ومنع الحذف الفيزيائي.
+الوثائق الخاصة (FileUploadService / Document / DocumentController):
+حفظ الوثائق في مسار خاص خارج public/ (al-baraka-platform/storage/documents/) محمي بـ .htaccess.
+التحقق من is_uploaded_file، والحد الأقصى للحجم (8 MB)، والامتداد المسموح (jpg/jpeg/png/pdf)، ونوع MIME الفعلي عبر finfo_file(FILEINFO_MIME_TYPE)، ومطابقة MIME مع الامتداد (EXT_MIME_MAP)، وحساب checksum_sha256، وحذف الملف من القرص تلقائيًا عند فشل الإدراج في قاعدة البيانات.
+تنزيل ومعاينة محمية (X-Content-Type-Options: nosniff، Cache-Control: private, no-store, max-age=0، وحماية realpath() ضد path traversal).
+3. المسارات المضافة (routes/web.php)
+POST /admin/beneficiaries/{id}/archive → [BeneficiaryController::class, 'archive']
+POST /admin/beneficiaries/{id}/restore → [BeneficiaryController::class, 'restore']
+POST /admin/families/{id} → [FamilyController::class, 'updateFamily']
+POST /admin/families/{id}/archive → [FamilyController::class, 'archiveFamily']
+POST /admin/families/{id}/restore → [FamilyController::class, 'restoreFamily']
+POST /admin/families/{id}/members/{memberId} → [FamilyController::class, 'updateMember']
+POST /admin/families/{id}/members/{memberId}/remove → [FamilyController::class, 'removeMember']
+POST /admin/guardians/{id} → [FamilyController::class, 'updateGuardian']
+POST /admin/guardians/{id}/archive → [FamilyController::class, 'archiveGuardian']
+POST /admin/guardians/{id}/restore → [FamilyController::class, 'restoreGuardian']
+POST /admin/documents → [DocumentController::class, 'upload']
+GET /admin/documents/{id}/download → [DocumentController::class, 'download']
+4. التحقق من الصلاحيات لكل وظيفة
+المستفيدون (update, archive, restore): Middleware beneficiaries:write + فحص PermissionService::can() + فحص نطاق camp_manager عبر PermissionService::canAccessCamp() على السجل الحالي والمخيم/الأسرة/الوصي المستهدف، بالإضافة إلى requireCsrf().
+الأسر والأفراد (updateFamily, archiveFamily, restoreFamily, addMember, updateMember, removeMember): Middleware families:write + requireCsrf() + PermissionService::canAccessCamp() لـ camp_manager على الأسرة والمخيم والوصي والمستفيد المرتبط.
+الأوصياء (updateGuardian, archiveGuardian, restoreGuardian): Middleware guardians:write + requireCsrf() + PermissionService::canAccessCamp() لـ camp_manager على المخيم الحالي والجديد.
+الوثائق (DocumentController::upload & download):
+الرفع: requireAnyPermission(['families:write', 'beneficiaries:write']) + requireCsrf() + مطابقة دقيقة بين owner_type والصلاحية (families:write لـ family_doc، beneficiaries:write لـ beneficiary_doc) + التحقق من تبعية المالك لنطاق camp_manager.
+التنزيل: requireAnyPermission(['families:read', 'beneficiaries:read']) + حصر findAdminDocument() على family_doc وbeneficiary_doc فقط (لمنع تسريب إيصالات التبرع) + التحقق من صلاحية القراءة ونطاق camp_manager للمخيم المالك للوثيقة (رفض 403 لأي مستخدم/مدير مخيم غير مخول أو لدور guardian/donor/sponsor/volunteer).
+5. حالة قاعدة البيانات وSchema
+لم يتم تعديل database/schema.sql تنفيذًا لقاعدة عدم تغيير البنية دون توضيح واعتماد مسبق، كما لم يُفترض وجود أي أعمدة غير موجودة:
+تم التحقق من family_members وتبيّن عدم وجود عمود national_id أو archived فيه؛ لذا اعتمد منع التكرار على (family_id, LOWER(TRIM(member_name)), LOWER(TRIM(relationship))) وbeneficiary_id.
+تم التحقق من uploaded_documents وتبيّن عدم وجود عمود أرشفة فيه (archived / status)؛ لذا جرى تنفيذ الرفع والعرض والتنزيل المحمي فقط دون أرشفة الوثائق.
+تعديل Schema المقترح (غير منفّذ) لدعم أرشفة الوثائق لاحقًا إذا رغبتم:
+إضافة الأعمدة التالية إلى uploaded_documents:
+archived TINYINT(1) NOT NULL DEFAULT 0
+archived_at DATETIME NULL
+archived_by_user_id BIGINT UNSIGNED NULL
+العلاقة والفهرس المقترحان:
+CONSTRAINT fk_updoc_arch_user FOREIGN KEY (archived_by_user_id) REFERENCES users (id) ON DELETE SET NULL
+KEY idx_updoc_owner_arch (owner_type, owner_id, archived)
+السبب: الحفاظ على سلامة السجل التدقيقي للوثائق دون حذفها فيزيائيًا مع تمكين استبعاد المؤرشف من القوائم والتنزيل عند الحاجة.
+6. كيفية الحفاظ على العلاقات التاريخية
+عدم توفير أي مسار أو زر حذف فيزيائي لـ beneficiaries أو families أو guardians، وتعطيل deleteById() داخل موديلاتها لصالح الأرشفة (status = 'archived' أو families.archived = 1).
+أرشفة المستفيد أو الأسرة أو الوصي تُبقي جميع مفاتيح beneficiaries.family_id وbeneficiaries.guardian_id وsponsorships.beneficiary_id وdonations.sponsorship_case_id وuploaded_documents سليمة تمامًا.
+عند فصل فرد الأسرة عبر Family::unlinkMemberFromFamily() داخل معاملة PDO، يُحذف صف الربط في family_members فقط وتُضبط beneficiaries.family_id = NULL (إذا كانت تشير إلى هذه الأسرة)، دون مساس بسجل المستفيد أو كفالاته أو تبرعاته.
+تعديل الوصي عبر Guardian::updateGuardian() لا يلمس عمود guardians.user_id ولا عمود users.guardian_id، ما يحفظ ربط 1:1 المعتمد في P0-1.
+7. الفحوص الساكنة المنفذة ونتائجها
+تنبيه مهم: بيئة الحاوية لا تحتوي على php CLI أو mysql (NO_PHP, NO_MYSQL)؛ لذا لم يتم تنفيذ اختبارات تشغيل حية على PHP/MySQL.
+الفحوص الساكنة المنفذة بـ Python:
+التحقق من وجود وصلاحية كل الملفات الـ 13 الجديدة والمعدّلة، ووجود declare(strict_types=1); في ملفات PHP.
+التحقق من توازن الأقواس {}, (), [] وسلامة استدعاءات use App\... ومطابقتها لمسارات الملفات في جميع ملفات PHP الـ 10 (SYNTAX_OK للجميع).
+التحقق من وجود csrf_field() داخل جميع نماذج method="post" في العروض الثلاثة، وعدم وجود <script> أو innerHTML مضمّن، وتطابق علامات <?php / <?= / ?>.
+8. قائمة اختبارات XAMPP / MySQL المطلوبة قبل الانتقال للمرحلة التالية
+المستفيدون: تعديل مستفيد، محاولة تكرار national_id (يجب رفضه)، أرشفة مستفيد مكفول ثم استعادته (يجب أن يعود sponsored مع بقاء الكفالة)، وتجربة الفلاتر الأربعة (q, family_id, camp_id, status).
+الأسر والأفراد: تعديل بيانات أسرة، أرشفتها واستعادتها، إضافة فرد ثم محاولة تكراره، تعديل بيانات فرد، وفصل فرد مرتبط بمستفيد مع التحقق من بقاء سجل المستفيد وكفالاته في قاعدة البيانات.
+الأوصياء: تعديل وصي مرتبط بحساب مستخدم من بوابة guardian والتحقق من بقاء users.guardian_id وguardians.user_id متطابقين، ثم أرشفة الوصي واستعادته.
+الوثائق والصلاحيات:
+رفع ملفات PDF/JPG/PNG لأسرة ومستفيد والتأكد من حفظها داخل storage/documents/ وليس داخل public/.
+محاولة رفع ملف بامتداد غير مدعوم أو ملف مضلّل الامتداد (مثل PDF مُعاد تسميته إلى .jpg) والتحقق من رفضه.
+تسجيل الدخول كـ camp_manager لمخيم A ومحاولة تعديل سجل أو تنزيل وثيقة تابعة لمخيم B أو لحساب guardian (يجب الرفض بـ 403 / رسالة صلاحية).
+9. أي وظيفة لم تكتمل وسببها
+أرشفة الوثائق (uploaded_documents): لم تُفعَّل في هذه المرحلة لأن جدول uploaded_documents في database/schema.sql الحالي لا يحتوي على عمود archived أو status؛ وبموجب قاعدة عدم افتراض أعمدة غير موجودة وعدم تعديل Schema قبل توضيح السبب والعلاقات والفهارس، تم عرض مقترح ALTER TABLE في القسم (5) أعلاه بانتظار اعتمادكم إن رغبتم بإضافتها لاحقًا.
+Checkpoint
+أريد إجراء مراجعة تقنية تكميلية مستقلة للمرحلة P1-1-A التي نفذتها داخل:
+al-baraka-platform/
+هذه مراجعة فقط، ولا يُسمح بتعديل أي ملف أو إنشاء ملفات جديدة.
+1. أرشفة واستعادة المستفيدين
+افحص:
+BeneficiaryController::archive()
+BeneficiaryController::restore()
+Beneficiary model
+hasActiveSponsorship()
+تحقق من:
+ما حالات beneficiaries.status الموجودة فعليًا في schema.sql والبيانات التجريبية؟
+هل تحفظ عملية الأرشفة الحالة السابقة قبل تغييرها إلى archived؟
+هل تؤدي الاستعادة إلى استرجاع الحالة السابقة أم تجعل جميع المستفيدين غير المكفولين active؟
+ماذا يحدث للمستفيد الذي كانت حالته inactive أو suspended أو أي حالة أخرى قبل الأرشفة؟
+هل تؤثر الأرشفة أو الاستعادة في sponsorships أو donations أو guardian_id أو family_id؟
+هل توجد معاملة SQL عند الحاجة إلى تعديل أكثر من سجل؟
+لا تقترح استعادة حالة غير موجودة في قاعدة البيانات.
+2. أرشفة واستعادة الأوصياء
+افحص:
+FamilyController::archiveGuardian()
+FamilyController::restoreGuardian()
+Guardian::updateGuardian()
+جميع العلاقات بين guardians وusers.
+تحقق من:
+هل تحفظ حالة الوصي السابقة؟
+هل استعادة الوصي تعيد حالته الأصلية أم تفرض active دائمًا؟
+هل تؤثر الأرشفة في حساب المستخدم المرتبط؟
+هل يبقى الربط users.guardian_id وguardians.user_id سليمًا؟
+هل يستطيع الوصي المسجل الدخول الوصول إلى بوابته أثناء الأرشفة؟ وهل هذا السلوك مقصود وآمن؟
+هل توجد حماية من أرشفة وصي لديه مستفيدون أو طلبات قائمة؟
+3. فصل أفراد الأسرة
+افحص:
+Family::unlinkMemberFromFamily()
+FamilyController::removeMember()
+الجداول family_members وbeneficiaries وguardians.
+تحقق من:
+هل family_members هو سجل عضوية مستقل أم أن beneficiaries.family_id هو المرجع الأساسي للأسرة؟
+هل حذف صف family_members وتصفير beneficiaries.family_id متوافقان مع جميع استعلامات النظام؟
+هل يمكن أن يكون المستفيد مرتبطًا بأسرة أخرى؟
+هل يتم التحقق من نطاق camp_manager قبل الفصل؟
+هل العملية داخل transaction واحدة؟
+هل تبقى بيانات المستفيد وكفالته وتبرعاته ووثائقه دون حذف أو تغيير غير مقصود؟
+هل يمكن التراجع عن عملية الفصل أو استعادة الارتباط؟
+4. FileUploadService وP0-2
+هذه نقطة مهمة جدًا.
+افحص FileUploadService.php قبل وبعد التعديلات المتاحة لك، وجميع المستدعين الحاليين للدوال فيه، خصوصًا:
+DonationController::submitCheckout()
+رفع إيصالات التبرعات في P0-2.
+DocumentController::upload().
+أي استخدام آخر لـ storeReceipt() أو وظائف تخزين الملفات.
+تحقق من:
+عدم تغيير مسار أو اسم أو صيغة الملفات بطريقة تكسر إيصالات التبرعات القديمة.
+عدم تغيير آلية resolveSafeReceiptPath().
+عدم السماح بتنزيل إيصالات التبرعات من مسارات وثائق الأسر والمستفيدين.
+عدم وجود تعارض في أسماء الملفات أو صلاحيات التخزين.
+أن فشل إدراج الوثيقة في قاعدة البيانات يؤدي إلى تنظيف الملف الذي رُفع في الطلب الحالي فقط.
+أن التنزيل والمعاينة محميان من path traversal والوصول غير المصرح به.
+5. DocumentController والصلاحيات
+تحقق من:
+أن owner_type وowner_id لا يمكن التلاعب بهما لربط وثيقة بمستفيد أو أسرة خارج نطاق المستخدم.
+أن صلاحية القراءة تختلف عن صلاحية الرفع.
+أن camp_manager لا يصل إلى وثائق مخيم آخر.
+أن guardian وdonor وsponsor وvolunteer لا يستطيعون الوصول إلى واجهات الوثائق الإدارية دون صلاحية صريحة.
+أن مسار المعاينة لا يسمح بتنفيذ ملفات مرفوعة أو تقديم محتوى نشط من مصدر غير موثوق.
+6. الحفاظ على المراحل السابقة
+تحقق من بقاء:
+P0-1: الربط الثنائي للأوصياء وتعيينات المخيمات والمبادرات.
+P0-2: رفع إيصالات الدفع، GET_LOCK، FOR UPDATE، التحقق المالي ودورة حياة الكفالات.
+P0-3: الصلاحيات وCSRF وRateLimiter وتغيير كلمة المرور والإشعارات.
+لا تعدل هذه الوظائف.
+ضوابط المراجعة
+ممنوع تعديل الملفات.
+ممنوع تعديل schema.sql.
+لا تبدأ P1-1-B.
+لا تدّع اختبارات PHP أو MySQL حقيقية.
+استند إلى أسماء الدوال والملفات والأسطر الفعلية.
+إذا اكتشفت خللًا، اذكر سيناريو حدوثه والحل المقترح دون تطبيقه.
+التقرير النهائي
+أريد نتيجة كل نقطة: سليم / يحتاج تحسينًا / يوجد خلل.
+ثم أجب:
+هل يمكن اعتماد P1-1-A؟
+هل توجد مخاطر على بيانات المستفيدين والأسر والأوصياء؟
+هل بقي رفع إيصالات التبرعات متوافقًا مع P0-2؟
+هل توجد ضرورة لتعديل Schema؟
+ما الاختبارات المطلوبة على XAMPP؟
+Gemini 4 Hydrogen
+Ran for 3m
+
+Action history
+تقرير المراجعة التقنية التكميلية المستقلة — المرحلة P1-1-A
+نطاق المراجعة: قراءة وفحص الكود الفعلي فقط داخل al-baraka-platform/ دون تعديل أو إنشاء أي ملف، ودون تعديل schema.sql، ودون تنفيذ اختبارات تشغيلية حيّة لـ PHP أو MySQL.
+1. أرشفة واستعادة المستفيدين (Beneficiary Archive & Restore)
+التقييم: يحتاج تحسينًا
+الحالات الفعلية في schema.sql وseeders.sql:
+في database/schema.sql:232، القيم المسموح بها لـ beneficiaries.status هي حصرًا:
+ENUM('active', 'sponsored', 'graduated', 'archived') NOT NULL DEFAULT 'active'.
+في database/seeders.sql:145-148، الحالات المستخدمة في البيانات التجريبية هي 'active' (للسجلات 1, 3, 4) و'sponsored' (للسجل 2).
+ملاحظة مهمة: حالتا inactive وsuspended غير موجودتين أصلًا في عمود beneficiaries.status (فهما تخصان users.status؛ بينما في beneficiaries توجد حالة 'graduated' بدلًا منهما).
+هل تحفظ الأرشفة الحالة السابقة؟
+لا. في BeneficiaryController::archive() (app/Controllers/BeneficiaryController.php:271) يُستدعى $model->setStatus($id, 'archived') مباشرة (app/Models/Beneficiary.php:132-139: UPDATE beneficiaries SET status = :st WHERE id = :id) دون حفظ الحالة السابقة في عمود أو سجل منفصل (عدا تسجيل العملية دون الحالة السابقة في audit_logs بالسطر 272).
+كيف تعمل الاستعادة وهل تسترجع الحالة السابقة؟
+في BeneficiaryController::restore() (app/Controllers/BeneficiaryController.php:300-301):
+PHP
+$targetStatus = $model->hasActiveSponsorship($id) ? 'sponsored' : 'active';
+$model->setStatus($id, $targetStatus);
+دالة Beneficiary::hasActiveSponsorship() (app/Models/Beneficiary.php:141-148) تتحقق من SELECT id FROM sponsorships WHERE beneficiary_id = :id AND status = 'active' LIMIT 1.
+القصور / سيناريو الفشل:
+إذا كانت حالة المستفيد 'graduated' (متخرّج) ولا توجد له كفالة 'active'، ثم جرت أرشفته وبعدها استعادته عبر restore()، فستتحول حالته قسرًا إلى 'active' بدلًا من 'graduated' لعدم وجود previous_status.
+أما المستفيد المكفول (sponsored مع كفالة active في sponsorships) فتُستنتج حالته بصورة صحيحة ويعود 'sponsored'.
+هل تؤثر الأرشفة أو الاستعادة على sponsorships أو donations أو guardian_id أو family_id؟
+لا. الدالتان تعدّلان beneficiaries.status فقط ولا تمسّان sponsorships أو donations أو guardian_id أو family_id أو family_members أو uploaded_documents.
+ملاحظة إضافية: archive() لا تتحقق مما إذا كان للمستفيد كفالة status = 'active' لإظهار تنبيه عند الأرشفة، رغم أن بقاء الكفالة للعرض التاريخي سليم.
+الإصلاح المقترح (دون تنفيذه الآن): إذا تقرر حفظ الحالة قبل الأرشفة مستقبلًا (مثل 'graduated')، يلزم عمود previous_status في beneficiaries (أو عدم تحويل 'graduated' بالاستعادة إلا يدويًا عبر شاشة التعديل مع تنبيه في واجهة الاستعادة).
+2. أرشفة واستعادة الأوصياء (Guardian Archive & Restore)
+التقييم: يحتاج تحسينًا
+الحالات الفعلية والأدلة البرمجية:
+في database/schema.sql:164: guardians.status هي ENUM('active', 'pending_review', 'archived') NOT NULL DEFAULT 'active'.
+FamilyController::archiveGuardian() (app/Controllers/FamilyController.php:543-570): يتحقق من CSRF وصلاحية guardians:write ونطاق camp_manager، ثم يستدعي $gModel->setStatus($id, 'archived') (app/Models/Guardian.php:114-121).
+FamilyController::restoreGuardian() (app/Controllers/FamilyController.php:572-599): يعيد الحالة دائمًا إلى 'active' عبر $gModel->setStatus($id, 'active') (app/Controllers/FamilyController.php:595)، لذا فإن وصيًا كان في حالة 'pending_review' قبل الأرشفة سيعود 'active' عند الاستعادة (مع إمكانية تعديله يدويًا في updateGuardian()).
+FamilyController::updateGuardian() (app/Controllers/FamilyController.php:473-541) وGuardian::updateGuardian() (app/Models/Guardian.php:94-112): لا يعدّلان guardians.user_id ولا users.guardian_id ولا users.status؛ ما يحافظ على ربط 1:1 المُدار من UserController وUser (app/Models/User.php:304-342).
+الخلل/القصور عند أرشفة وصي مرتبط بحساب users نشط:
+السماح بتسجيل الدخول وتقديم طلبات دعم جديدة أثناء الأرشفة:
+AuthService::attemptLogin() (app/Services/AuthService.php:97-100) وAuthService::currentUser() (app/Services/AuthService.php:64) يفحصان users.status === 'active' فقط دون فحص guardians.status.
+AuthController::portal() (app/Controllers/AuthController.php:215-220) يعرض لولي الأمر جميع الأسر والأبناء المرتبطين بـ guardian_id عبر Family::allScoped(null, $gid) (بما فيها الأسر المؤرشفة archived = 1) وBeneficiary::search(null, null, $gid).
+الأهم في FamilyController::submitSelfGuardianRequest() (app/Controllers/FamilyController.php:644, 656): يتحقق فقط من !$user || $user['role_slug'] !== 'guardian' || empty($user['guardian_id']) دون التحقق من أن سجل الوصي في guardians غير archived. نتيجة ذلك: يمكن لوصي ملفُه مؤرشف في guardians الاستمرار في إرسال طلبات guardian_requests جديدة ما دام حسابه في users بحالة active.
+إهمال فحص hasHistoricalLinks() وعدم منع تكرار الأرشفة:
+دالة Guardian::hasHistoricalLinks() (app/Models/Guardian.php:126-145) معرّفة لكنها غير مستخدمة في FamilyController::archiveGuardian().
+لا يوجد فحص if ($existing['status'] === 'archived') قبل أرشفة الوصي (عكس ما طُبّق في BeneficiaryController::archive() بالسطر 265).
+الإصلاح المقترح (دون تنفيذه الآن):
+فحص حالة guardians.status في FamilyController::submitSelfGuardianRequest() (ورفض تقديم الطلبات الجديدة إذا كان الوصي archived مع رسالة واضحة، مع إبقاء القراءة التاريخية في البوابة أو تحديد سياسة واضحة لها).
+منع تكرار الأرشفة في archiveGuardian() إذا كان مؤرشفًا مسبقًا، وإظهار ملخص الارتباطات (hasHistoricalLinks()) في تنبيه التأكيد.
+3. فصل أفراد الأسرة (Family Member Unlinking)
+التقييم: سليم (مع ملاحظتين تحسينيّتين غير حرجتين في الربط)
+الأدلة البرمجية:
+FamilyController::removeMember() (app/Controllers/FamilyController.php:362-395): يتحقق من CSRF (364)، وصلاحية families:write (366)، ووجود الأسرة ونطاق camp_manager (374-378)، ثم يستدعي $model->unlinkMemberFromFamily($memberId, $fid) (380).
+Family::unlinkMemberFromFamily() (app/Models/Family.php:247-282):
+يبدأ معاملة beginTransaction() (250) ويقفل صف العضو باستعلام SELECT * FROM family_members WHERE id = :mid AND family_id = :fid LIMIT 1 FOR UPDATE (252).
+يحذف صف family_members فقط (DELETE FROM family_members WHERE id = :mid AND family_id = :fid في السطر 261).
+إذا كان مربوطًا بـ beneficiary_id، ينفذ UPDATE beneficiaries SET family_id = NULL WHERE id = :bid AND family_id = :fid (266).
+لا يحذف أي سجل في beneficiaries أو sponsorships أو donations أو uploaded_documents.
+حالات الحافة والتوافق مع بقية الاستعلامات:
+شرط AND family_id = :fid في السطر 266 يمنع تصفير beneficiaries.family_id بالخطأ إذا كان المستفيد مرتبطًا في beneficiaries بأسرة أخرى.
+ملاحظة 1 (تعارض الربط عند الإضافة/التعديل): رغم أن addMember() (app/Controllers/FamilyController.php:261-264) وupdateMember() (331-334) تمنعان تكرار ربط نفس المستفيد داخل الأسرة نفسها (beneficiaryLinkedInFamily), لا تتحققان من وجود المستفيد ضمن family_members أو beneficiaries.family_id في أسرة أخرى، ولا تحدثان beneficiaries.family_id عند ربط مستفيد جديد، نظرًا لعدم وجود قيد UNIQUE على family_members.beneficiary_id في schema.sql:250-263.
+ملاحظة 2 (عدم وجود أرشفة لـ family_members): الحذف في السطر 261 هو حذف فعلي لصف family_members (بيانات relationship, age, health_notes لا يمكن استعادتها تلقائيًا إلا بإعادة الإضافة يدويًا، مع بقاء اسم العضو ورقم المستفيد مسجلين في audit_logs).
+سلامة الاستعلامات: Family::allScoped() (app/Models/Family.php:19-20, 70-99), Beneficiary::search() (app/Models/Beneficiary.php:18-24), وReportService::getScopedSummary() (app/Services/ReportService.php:37-39, 55-57) كلها متوافقة تمامًا ولا تتأثر سلبًا بعد الفصل.
+4. FileUploadService والتوافق مع P0-2
+التقييم: سليم (مع ملاحظة غير حرجة في رسالة خطأ DonationController)
+التوافق مع DonationController وPaymentController:
+FileUploadService::storeReceipt() (app/Services/FileUploadService.php:18-21) تستدعي storePrivateFile($file, 'receipts', 'receipt') (46-109)، وتستخدم نفس مجلد paths.receipts، ونفس بنية storage_key (Ymd_His_<16hex>.<ext>)، ونفس مصفوفة البيانات المرجعة المتوافقة مع DonationController::submitCheckout() (app/Controllers/DonationController.php:79, 112-127) وDonation::createWithReceipt() (app/Models/Donation.php:159-174).
+FileUploadService::resolveSafeReceiptPath() (app/Services/FileUploadService.php:28-31) تمرّر إلى resolveSafePath($storageKey, 'receipts') (111-130) التي تطبّق basename() ومنع .. والتحقق عبر realpath()، وتعمل مع الإيصالات القديمة (demo_receipt_1..4) والجديدة في PaymentController::downloadReceipt() (app/Controllers/PaymentController.php:100-105) وعند التنظيف في catch داخل DonationController (129-132, 143-146).
+الفصل بين storage/receipts وstorage/documents:
+الإيصالات تُحفظ وتُقرأ حصرًا من paths['receipts']، بينما وثائق الأسر والمستفيدين تُحفظ وتُقرأ حصرًا من paths['documents'] عبر storePrivateDocument() وresolveSafeDocumentPath() (FileUploadService.php:23-26, 33-36).
+عند فشل إدراج uploaded_documents في قاعدة البيانات، تحذف DocumentController::upload() (app/Controllers/DocumentController.php:85-88) الملف المنشأ عشوائيًا فقط عبر deleteStoredFile(..., 'documents').
+ملاحظتان مرصودتان:
+في FileUploadService.php:11-16, 80-83 أُضيف فحص EXT_MIME_MAP الذي يرجع الخطأ 'mime_extension_mismatch'. بينما DocumentController.php:64 يعالجه برسالة واضحة، فإن DonationController::submitCheckout() (app/Controllers/DonationController.php:81-85) يطابق فقط 'file_too_large' و'invalid_extension' و'invalid_mime'، فتسقط 'mime_extension_mismatch' في default برسالة عامة ("تعذر حفظ ملف الإيصال المرفق"). هذا لا يؤثر على الحماية الأمنية ولكنه يقلل دقة الرسالة للمتبرع.
+في PaymentVerification::findDocumentForDownload() (app/Models/PaymentVerification.php:34-45) لا يوجد شرط AND u.owner_type = "donation_receipt" داخل جملة WHERE (موجود داخل LEFT JOIN فقط). صحيح أن PaymentController::downloadReceipt() تتحقق في storage/receipts فتُرجع 404 لأي family_doc/beneficiary_doc (كونها في storage/documents)، لكن يُفضّل مستقبلًا حصر WHERE بـ u.owner_type = "donation_receipt".
+5. DocumentController وصلاحيات الوصول (DocumentController & Access Control)
+التقييم: سليم
+التحقق من owner_type وowner_id:
+في DocumentController::upload() (app/Controllers/DocumentController.php:28-35): يُقيّد owner_type بـ Document::ALLOWED_ADMIN_OWNER_TYPES (['family_doc', 'beneficiary_doc'] في app/Models/Document.php:15) وowner_id > 0، ويرفض أي نوع آخر مثل donation_receipt أو initiative_media.
+في DocumentController::download() (app/Controllers/DocumentController.php:104): يُجلب السجل عبر Document::findAdminDocument($docId) (app/Models/Document.php:70-80) التي تشترط owner_type IN ('family_doc', 'beneficiary_doc')، ما يمنع الوصول لإيصالات التبرع عبر مسار الوثائق الإدارية.
+الفصل بين صلاحية القراءة والرفع:
+المساران محميان في routes/web.php:95-96 عبر RoleMiddleware::requireAnyPermission.
+داخل upload() (DocumentController.php:37-41): تُطلب صلاحية الكتابة المطابقة للنوع (families:write لـ family_doc، وbeneficiaries:write لـ beneficiary_doc).
+داخل download() (DocumentController.php:112-117): تُطلب صلاحية القراءة المطابقة (families:read لـ family_doc، وbeneficiaries:read لـ beneficiary_doc).
+تقييد camp_manager ومنع الأدوار غير المصرح بها:
+في كلٍ من upload() (52-56) وdownload() (128-132) يُفحص PermissionService::canAccessCamp($user, $ownerCampId) (app/Services/PermissionService.php:139-152) التي تحصر camp_manager بمخيماته المعيّنة وترفض camp_id = null.
+الأدوار غير المخوّلة (guardian, donor, sponsor, volunteer, accountant, initiative_manager) لا تملك families:read/write ولا beneficiaries:read/write في PermissionService::MATRIX (app/Services/PermissionService.php:36-72)، فتُرفض على مستوى RoleMiddleware (403) وعلى مستوى DocumentController (403 أو إعادة توجيه مع خطأ).
+أمان المعاينة (?inline=1) وMIME:
+FileUploadService::storePrivateFile() (FileUploadService.php:65-83) يقبل فقط jpg, jpeg, png, pdf مع التحقق من البصمة السحرية عبر finfo_file() وتطابق الامتداد مع MIME، ما يمنع رفع html أو svg أو js أو php.
+DocumentController::download() (141-155) يفرض قائمة بيضاء ['image/jpeg', 'image/png', 'application/pdf']، ويحصر inline بها، ويعقّم اسم الملف، ويرسل ترويستَي X-Content-Type-Options: nosniff وCache-Control: private, no-store, max-age=0.
+6. عدم تضرر المراحل السابقة (P0-1, P0-2, P0-3)
+التقييم: سليم
+الأدلة من الكود الفعلي:
+P0-1 (RBAC، التفعيل الأولي، ربط الوصي 1:1): AuthService::bootstrapSuperAdmin() (app/Services/AuthService.php:118-187), PermissionService (app/Services/PermissionService.php), UserController (app/Controllers/UserController.php), وUser::createUser() / updateUser() / assertGuardianAvailable() / syncGuardianLink() (app/Models/User.php:115-342) بقيت سليمة دون أي مساس.
+P0-2 (دورة حياة التبرعات والكفالات): Donation::createWithReceipt() (app/Models/Donation.php:77-275) وPaymentVerificationService::applyFinanceDecision() / reprocessVerification() / syncLinkedRecords() (app/Services/PaymentVerificationService.php:160-600) ومحاور الحجز والمرجع البنكي سليمة ولم تتعدل.
+P0-3 (أمن الجلسات وكلمة المرور وRateLimiter وCSV): AuthService::changeOwnPassword() (app/Services/AuthService.php:332-406), AuthController::updateProfile() (app/Controllers/AuthController.php:225-294), RateLimiter::attempt() (app/Core/RateLimiter.php:11-67 بقفل LOCK_EX), وReportService::sanitizeCsvCell() (app/Services/ReportService.php:83-106) محفوظة بالكامل دون تغيير.
+الخلاصة النهائية والإجابات المباشرة على النقاط الختامية
+المحور	التقييم	الملخص
+1. أرشفة واستعادة المستفيدين	يحتاج تحسينًا	السجلات التاريخية مصونة، لكن غياب حفظ الحالة السابقة يحوّل graduated إلى active عند الاستعادة.
+2. أرشفة واستعادة الأوصياء	يحتاج تحسينًا	ربط 1:1 مصون، لكن الوصي المؤرشف لا يزال يستطيع إرسال guardian_requests ولا تُستعاد pending_review.
+3. فصل أفراد الأسرة	سليم	معاملة مقفلة تحافظ على beneficiaries وsponsorships وdonations، مع ملاحظة عدم فحص ارتباط المستفيد بأسرة ثانية عند الإضافة.
+4. FileUploadService والتوافق مع P0-2	سليم	متوافق مع الإيصالات ومعزول عن documents؛ يُستحسن فقط إضافة حالة mime_extension_mismatch في match داخل DonationController.
+5. DocumentController وصلاحيات الوصول	سليم	تحقّق صارم من owner_type والصلاحية ونطاق camp_manager، ومعاينة inline آمنة مع nosniff.
+6. الحفاظ على P0-1 وP0-2 وP0-3	سليم	لم يتأثر أي منطق أو قيد أمني أو مالي من المراحل السابقة.
+أبرز الإجابات الحاكمة للمرحلة:
+حالات المستفيدين عند الأرشفة والاستعادة: لا توجد حالتا inactive أو suspended في beneficiaries.status أصلًا (القيم هي active, sponsored, graduated, archived)؛ الأرشفة لا تحفظ الحالة السابقة، لذا يعود المكفول فعليًا إلى sponsored بينما يعود graduated (غير المكفول) خطأً إلى active.
+أثر أرشفة الوصي على حسابه المرتبط: يحافظ التعديل والأرشفة على ربط 1:1 تمامًا، لكن لأن AuthService وsubmitSelfGuardianRequest() لا يفحصان guardians.status، يظل بإمكان الوصي المؤرشف تقديم طلبات دعم جديدة من البوابة إذا كان حسابه في users نشطًا.
+سلامة فصل أفراد الأسرة: آمن معاملاتيًا (FOR UPDATE) ولا يمس أي بيانات تاريخية في المستفيدين أو الكفالات أو التبرعات أو الوثائق.
+جاهزية P1-1-A قبل P1-1-B: التنفيذ متماسك أمنيًا وبنيويًا ولا يتضمن كسرًا لـ P0-1..P0-3، ويُنصح قبل اعتماد المرحلة نهائيًا أو أثناء تحسينها بمعالجة النقطتين المصنّفتين "يحتاج تحسينًا" (تقييد submitSelfGuardianRequest للوصي المؤرشف، والتنبيه/حسم سياسة استعادة حالة graduated وpending_review) بالإضافة إلى معالجة رسالة mime_extension_mismatch في DonationController.
+(تنبيه منهجي: جميع النتائج أعلاه مبنية على الفحص الثابت للكود الفعلي فقط في غياب بيئة تشغيل PHP وMySQL في هذا المسار، ولم يتم تعديل أو إنشاء أي ملف.)
+Suggestions

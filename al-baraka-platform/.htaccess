@@ -1,0 +1,13 @@
+# Al-Baraka Humanitarian Platform — Root Apache Rewrite & Protection
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct browser access to internal application folders
+    RewriteRule ^(app|config|database|resources|routes|storage)(/|$) - [F,L,NC]
+
+    # Route everything else cleanly into public/
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L,QSA]
+</IfModule>
+
+Options -Indexes

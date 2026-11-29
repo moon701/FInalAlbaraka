@@ -1,0 +1,14 @@
+# Al-Baraka Humanitarian Platform — Public Front Controller Routing
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Serve existing static assets (CSS, JS, images) directly
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Route all application URLs through public/index.php
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+Options -Indexes
